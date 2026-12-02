@@ -30,6 +30,9 @@ Generalização: `Q` tridiagonal (2 na diagonal, 0.5 nas sub/superdiagonais).
 | **C** | *a definir* | Experimentação & Análise Numérica | 9, 10 |
 
 > A avaliação é **individual**: todos devem compreender matemática, código e resultados.
+>
+> **Formação em trio autorizada pelo professor** (o post original do Classroom
+> previa duplas). Problema 8 reservado pelo grupo no Classroom.
 
 ## Como o trabalho é paralelo (ninguém espera por ninguém)
 
@@ -45,19 +48,30 @@ há apenas **uma integração de 30 min** no dia 02/12.
 
 Ver **`docs/plano.md`** (plano completo) e as **Issues** do repositório (uma por tarefa).
 
-## Estrutura planejada
+## Estrutura do repositório (implementada)
 
 ```
 .
 ├── docs/
 │   ├── plano.md          # plano completo + cronograma + roteiro
-│   └── matematica.md     # derivadas, Hessiana, minimizer, 1ª iteração
-├── src/                  # código (a implementar)
+│   └── matematica.md     # derivadas, Hessiana, minimizador, 1ª iteração
+├── src/
 │   ├── functions.py      # f, grad, hess, tridiagonal_Q       (B)
-│   ├── gradient.py       # gradiente: const/exato/armijo       (B)
-│   ├── newton.py         # Newton via solve                    (B)
-│   ├── stub.py           # assinaturas mock para C             (C)
-│   └── experiments.py    # N, kappa, gráficos, tabelas         (C)
-├── main.py               # caso inicial + experimentos         (B+C)
+│   ├── gradient.py       # gradiente: const/exato/armijo      (B)
+│   ├── newton.py         # Newton via solve                   (B)
+│   ├── stub.py           # delega ao real (pós-integração)    (C)
+│   └── experiments.py    # N, x0, κ, gráficos, tabelas        (C)
+├── main.py               # caso inicial + demo ao vivo         (B+C)
 └── requirements.txt      # numpy, matplotlib
 ```
+
+## Como rodar
+
+```bash
+pip install -r requirements.txt
+python3 main.py            # caso inicial; parâmetros no topo do main.py
+```
+
+Para a **demo ao vivo**: altere `N`, `METODO`, `ALPHA`, `X0`, `BETA` no topo
+do `main.py` e rode novamente. `RODAR_EXPERIMENTOS = True` executa todos os
+experimentos do eixo C (gráficos salvos em `results/`).
