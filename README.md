@@ -69,9 +69,17 @@ Ver **`docs/plano.md`** (plano completo) e as **Issues** do repositório (uma po
 
 ```bash
 pip install -r requirements.txt
-python3 main.py            # caso inicial; parâmetros no topo do main.py
+python3 main.py            # caso do enunciado: os 4 métodos + conferência manual
 ```
 
-Para a **demo ao vivo**: altere `N`, `METODO`, `ALPHA`, `X0`, `BETA` no topo
-do `main.py` e rode novamente. `RODAR_EXPERIMENTOS = True` executa todos os
-experimentos do eixo C (gráficos salvos em `results/`).
+Todos os parâmetros têm linha de comando (defaults do enunciado) — úteis para
+a demo ao vivo:
+
+```bash
+python3 main.py --metodo const --alpha 1.2      # passo exagerado: divergência
+python3 main.py --x0 10,10 --metodo const       # longe de x*: diverge
+python3 main.py --x0 10,10 --metodo armijo      # Armijo adapta: converge
+python3 main.py --N 100 --metodo newton         # 4 iterações, qualquer N
+python3 main.py --beta 0.99 --N 50 --metodo armijo   # vale estreito (κ≈167)
+python3 main.py --experimentos                  # gráficos + tabelas (eixo C)
+```
