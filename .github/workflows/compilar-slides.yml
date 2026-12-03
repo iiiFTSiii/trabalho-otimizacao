@@ -1,0 +1,51 @@
+name: Compilar slides (LaTeX -> PDF)
+
+# Recompila slides/apresentacao.pdf sempre que os fontes mudam no GitHub
+# (o .tex, as figuras, ou os markdowns do repo — README/docs).
+# Se o PDF resultante for identico ao versionado, nada e publicado.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "slides/apresentacao.tex"
+      - "slides/figs/**"
+      - "README.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  latex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar TeX Live (beamer + metropolis + portugues)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-lang-portuguese
+
+      - name: Compilar apresentacao.tex (2 passadas)
+        working-directory: slides
+        run: |
+          pdflatex -interaction=nonstopmode apresentacao.tex
+          pdflatex -interaction=nonstopmode apresentacao.tex
+
+      - name: Publicar PDF (apenas se mudou)
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add slides/apresentacao.pdf
+          if git diff --cached --quiet; then
+            echo "PDF inalterado — nada a publicar."
+          else
+            git commit -m "Recompila slides/apresentacao.pdf (automatico) [skip ci]"
+            git push
+          fi

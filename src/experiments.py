@@ -93,15 +93,18 @@ def caso_inicial(tol=1e-8, alpha=0.1):
         plt.savefig(os.path.join(RESULTS_DIR, arq), dpi=150)
         plt.close()
 
-    # Item (g): erro por iteração — convergência local, Armijo × Newton
+    # Item (g): erro por iteração — comparação entre os QUATRO métodos
     plt.figure(figsize=(7, 4.2))
-    for nome, cor in [("gradiente Armijo", "tab:green"), ("Newton", "tab:red")]:
+    for nome, cor in [("gradiente const α=0.1", "tab:blue"),
+                      ("gradiente exato", "tab:orange"),
+                      ("gradiente Armijo", "tab:green"),
+                      ("Newton", "tab:red")]:
         _, hist, _ = res[nome]
         plt.semilogy(_erro(hist), marker="o", ms=3, lw=1.2,
                      color=cor, label=nome)
     plt.xlabel("iteração k")
     plt.ylabel("‖x_k − x*‖  (escala log)")
-    plt.title("Item (g): convergência local — Newton quadrático perto de x*")
+    plt.title("Erro por iteração: linear (gradientes) × quadrático (Newton)")
     plt.grid(True, which="both", alpha=0.3)
     plt.legend(fontsize=8)
     plt.tight_layout()
@@ -130,47 +133,55 @@ def vary_x0(x0s=((1, 0), (2, 2), (5, 5), (10, 10)), tol=1e-8, alpha=0.1):
 
 
 def vary_N(ns=(2, 5, 10, 20, 50, 100), tol=1e-8, alpha=0.1):
-    """Item (f), parte 2: número de variáveis (x0 = ones)."""
+    """Item (f): para cada N, os 4 métodos — iterações, tempo e precisão."""
     print("\n" + "=" * 78)
-    print("ITEM (f) — VARIAÇÃO DE N (Q tridiagonal do enunciado, x0 = 1s)")
+    print("ITEM (f) — VARIAÇÃO DE N, OS 4 MÉTODOS (x0 = 1s)")
     print("=" * 78)
-    linhas = []
+    metodos = ("const", "exact", "armijo", "newton")
+    rotulos = {"const": "const", "exact": "exato",
+               "armijo": "Armijo", "newton": "Newton"}
+    dados = {m: {"iters": [], "t": [], "erro": []} for m in metodos}
+
     for N in ns:
         Q = tridiagonal_Q(N, 0.5)
         x0 = np.ones(N)
-        t0 = time.perf_counter()
-        _, h_a = gradiente(Q, x0, "armijo", alpha, tol, 1000 * N)
-        t_a = (time.perf_counter() - t0) * 1e3
-        t0 = time.perf_counter()
-        _, h_n = newton(Q, x0, tol, 1000)
-        t_n = (time.perf_counter() - t0) * 1e3
-        linhas.append((N, h_a["iters"], t_a, h_n["iters"], t_n))
-        print(f"N={N:>4d} | Armijo: iters={h_a['iters']:>5d}  t={t_a:8.2f} ms "
-              f"| Newton: iters={h_n['iters']:>4d}  t={t_n:7.2f} ms")
+        partes = [f"N={N:>4d}"]
+        for m in metodos:
+            t0 = time.perf_counter()
+            if m == "newton":
+                x, h = newton(Q, x0, tol, 1000)
+            else:
+                x, h = gradiente(Q, x0, m, alpha, tol, 5000)
+            t = (time.perf_counter() - t0) * 1e3
+            dados[m]["iters"].append(h["iters"])
+            dados[m]["t"].append(t)
+            dados[m]["erro"].append(float(np.linalg.norm(x)))
+            partes.append(f"{rotulos[m]}: {h['iters']:>4d}it {t:7.2f}ms")
+        print("  |  ".join(partes))
 
     os.makedirs(RESULTS_DIR, exist_ok=True)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
-    ns_ = [l[0] for l in linhas]
-    ax1.plot(ns_, [l[1] for l in linhas], "o-", color="tab:green",
-             label="gradiente Armijo")
-    ax1.plot(ns_, [l[3] for l in linhas], "s-", color="tab:red",
-             label="Newton")
-    ax1.set_xlabel("N (variáveis)")
+    cores = {"const": "tab:blue", "exact": "tab:orange",
+             "armijo": "tab:green", "newton": "tab:red"}
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(14, 4.0))
+    for m in metodos:
+        ax1.plot(ns, dados[m]["iters"], "o-", color=cores[m], label=rotulos[m])
+        ax2.semilogy(ns, dados[m]["t"], "o-", color=cores[m], label=rotulos[m])
+        ax3.semilogy(ns, np.maximum(dados[m]["erro"], 1e-17), "o-",
+                     color=cores[m], label=rotulos[m])
+    ax1.set_xlabel("N")
     ax1.set_ylabel("iterações")
     ax1.set_title("Iterações × N")
     ax1.grid(True, alpha=0.3)
-    ax1.legend(fontsize=8)
-
-    ax2.plot(ns_, [l[2] for l in linhas], "o-", color="tab:green",
-             label="gradiente Armijo")
-    ax2.plot(ns_, [l[4] for l in linhas], "s-", color="tab:red",
-             label="Newton")
-    ax2.set_xlabel("N (variáveis)")
-    ax2.set_ylabel("tempo (ms)")
-    ax2.set_title("Tempo × N  (Newton: solve O(N³) por iteração)")
+    ax2.set_xlabel("N")
+    ax2.set_ylabel("tempo (ms, log)")
+    ax2.set_title("Demora × N")
     ax2.grid(True, alpha=0.3)
-    ax2.legend(fontsize=8)
-
+    ax3.set_xlabel("N")
+    ax3.set_ylabel("‖x−x*‖ final (log)")
+    ax3.set_title("Precisão × N")
+    ax3.grid(True, alpha=0.3)
+    for ax in (ax1, ax2, ax3):
+        ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(RESULTS_DIR, "fig4_desempenho_N.png"), dpi=150)
     plt.close(fig)
