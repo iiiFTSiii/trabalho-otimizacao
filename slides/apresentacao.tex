@@ -27,6 +27,8 @@
 
 % Caixa estilo terminal para outputs do programa
 \setbeamercolor{terminal}{bg=black!85, fg=white}
+% Caixa de destaque para o comando executado
+\setbeamercolor{comando}{bg=mDarkTeal!14, fg=black!85}
 
 \title{Métodos do Gradiente e de Newton}
 \subtitle{Problema 8 — Otimização Matemática}
@@ -208,61 +210,144 @@
 \end{frame}
 
 % ------------------------------------------------------------
-\begin{frame}{Resultado ao vivo: o programa confere o cálculo manual}
-  \begin{beamercolorbox}[rounded=true,sep=6pt]{terminal}
-    \footnotesize\ttfamily
-    \$\, python3 main.py\par
-    N=2 \ Q=tridiag(2, 0.5) \ x0=[1.\ 0.] \ tol=1e-08\par
-    \smallskip
-    gradiente const alpha=0.1 \hfill iters=99 \ f=2.4e-15\par
-    gradiente exato \hfill iters=13 \ f=2.4e-17\par
-    gradiente Armijo \hfill iters=15 \ f=9.9e-18\par
-    Newton \hfill iters=4 \ f=9.3e-23\par
-    \smallskip
-    Conferencia com o calculo manual:\par
-    \ gradiente alpha=0.1 : teorico=(0.7, -0.05) \hfill |diff|=0\par
-    \ Newton : teorico\~{}(0.4103, -0.1026) \hfill |diff|=2.6e-09
+\begin{frame}{Execução 1 — o caso do enunciado}
+  \begin{beamercolorbox}[rounded=true,sep=4pt]{comando}
+    \small\ttfamily python3 main.py
   \end{beamercolorbox}
-  \vfill
-  \begin{itemize}\footnotesize
-    \item o \texttt{main.py} recalcula a 1ª iteração e compara com o
-      slide (c): \textbf{coincidência exata} no gradiente ($|diff|=0$)
-      e $10^{-9}$ em Newton;
-    \item o cálculo manual vira \textbf{verificação automática} a cada
-      execução do programa;
-    \item o erro final reflete a taxa: $\sim 10^{-8}$ nos gradientes,
-      $\sim 10^{-11}$ no Newton.
-  \end{itemize}
+  \vspace{3pt}
+  \begin{columns}[T]
+    \column{0.54\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=5pt]{terminal}
+        \footnotesize\ttfamily
+        N=2 \ Q=tridiag(2, 0.5) \ x0=[1.\ 0.]\par
+        \smallskip
+        gradiente const alpha=0.1 \hfill iters=99 \ f=2.4e-15\par
+        gradiente exato \hfill iters=13 \ f=2.4e-17\par
+        gradiente Armijo \hfill iters=15 \ f=9.9e-18\par
+        Newton \hfill iters=4 \ f=9.3e-23\par
+        \smallskip
+        Conferencia com o calculo manual:\par
+        \ gradiente alpha=0.1 : teorico=(0.7, -0.05) \hfill |diff|=0\par
+        \ Newton : teorico\~{}(0.4103, -0.1026) \hfill |diff|=2.6e-09
+      \end{beamercolorbox}
+    \column{0.44\textwidth}
+      \footnotesize
+      \textbf{Sem flags} $\Rightarrow$ valores do enunciado:
+      \begin{itemize}\scriptsize
+        \item $N=2$ e $Q=\operatorname{tridiag}(2;\ 0{,}5)$;
+        \item $x_0 = (1, 0)$, \ $\alpha = 0{,}1$, \ $\operatorname{tol}=10^{-8}$;
+        \item roda os 4 métodos e confere o cálculo manual.
+      \end{itemize}
+      \textbf{Leitura:} 99 iterações (linear) contra \textbf{4} do Newton
+      (quadrático) — e o manual do slide (c) bate com o código
+      ($|diff| = 0$).
+  \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------
-\begin{frame}{Resultados dos testes — cada número tem uma causa}
-  {\footnotesize
-  \begin{tabular}{@{}p{4.3cm} p{2.6cm} p{6.6cm}@{}}
-    \toprule
-    \textbf{Teste executado} & \textbf{Resultado} & \textbf{Por quê} \\
-    \midrule
-    caso do enunciado ($N=2$) & 99 / 13 / 15 / \textbf{4} it. &
-      const/exato/Armijo/Newton: descida linear contra quadrática \\
-    \texttt{const} com $\alpha = 1{,}2$ & \textcolor{cNewton}{\textbf{diverge}} &
-      $\alpha$ supera o limite de estabilidade $2/\lambda_{\max} = 0{,}8$ \\
-    $x_0 = (10,10)$, \texttt{const} & \textcolor{cNewton}{\textbf{diverge}} &
-      paredes quárticas: $\lambda_{\max}(Hf) \approx 302$; seguro seria
-      $\alpha < 0{,}007$ \\
-    $x_0 = (10,10)$, Armijo & 15 it. &
-      recua o passo até garantir descida suficiente \\
-    $N = 100$, Newton & \textbf{4} it. ($\sim$2 ms) &
-      iterações não dependem de $N$; só o custo do solve \\
-    $\beta = 0{,}99$ ($\kappa \approx 167$) & 1.247 it. &
-      vale estreito: zigue-zague do gradiente \\
-    \bottomrule
-  \end{tabular}}
-  \vfill
-  \footnotesize
-  Empiricamente, cada resultado confirma a teoria: a \textbf{estabilidade}
-  do passo e a \textbf{taxa} de convergência vêm da curvatura
-  ($\lambda_{\max}$ da Hessiana local); o \textbf{custo} vem do tamanho do
-  sistema linear resolvido a cada iteração.
+% ------------------------------------------------------------
+\begin{frame}{Execução 2 — passo exagerado}
+  \begin{beamercolorbox}[rounded=true,sep=4pt]{comando}
+    \small\ttfamily python3 main.py --metodo const --alpha 1.2
+  \end{beamercolorbox}
+  \vspace{3pt}
+  \begin{columns}[T]
+    \column{0.54\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=5pt]{terminal}
+        \footnotesize\ttfamily
+        const \hfill iters=6 \ f=inf \ <-- DIVERGIU\par
+        \smallskip
+        k=0: f=1.25e+00\par
+        k=1: f=1.94e+01\par
+        k=2: f=1.00e+05\par
+        k=3: f=3.25e+16\par
+        k=4: f=1.14e+51\par
+        k=5: f=inf
+      \end{beamercolorbox}
+    \column{0.44\textwidth}
+      \footnotesize
+      \textbf{Variáveis:}
+      \begin{itemize}\scriptsize
+        \item \texttt{--metodo const}: gradiente com passo fixo;
+        \item \texttt{--alpha 1.2}: tamanho do passo (o do enunciado é
+          $0{,}1$).
+      \end{itemize}
+      \textbf{Por quê?}\ \ $\alpha = 1{,}2$ supera o limite de
+      estabilidade $2/\lambda_{\max}(Q) = 0{,}8$: cada passo
+      \emph{amplifica} o erro — $f$ cresce explosivamente até estourar
+      em 6 iterações.
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}{Execução 3 — ponto inicial distante}
+  \begin{beamercolorbox}[rounded=true,sep=4pt]{comando}
+    \small\ttfamily python3 main.py --x0 10,10 --metodo const \par
+    \small\ttfamily python3 main.py --x0 10,10 --metodo armijo
+  \end{beamercolorbox}
+  \vspace{3pt}
+  \begin{columns}[T]
+    \column{0.54\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=5pt]{terminal}
+        \footnotesize\ttfamily
+        const \hfill iters=5 \ f=inf \ <-- DIVERGIU\par
+        k=0: f=5.25e+03\par
+        k=1: f=3.66e+07\par
+        k=2: f=1.96e+19\par
+        k=3: f=2.99e+54\par
+        k=4: f=inf\par
+        \smallskip
+        armijo \hfill iters=15 \ f=5.7e-18
+      \end{beamercolorbox}
+    \column{0.44\textwidth}
+      \footnotesize
+      \textbf{Variáveis:}
+      \begin{itemize}\scriptsize
+        \item \texttt{--x0 10,10}: ponto inicial distante de $x^{*}=0$;
+        \item \texttt{--metodo}: const (fixo) ou armijo (retrocesso).
+      \end{itemize}
+      \textbf{Por quê?}\ \ em $(10,10)$ o quártico dá curvatura local
+      $\lambda_{\max}(Hf) \approx 302$: o passo seguro cai para
+      $\alpha < 0{,}007$ e o $\alpha = 0{,}1$ explode; o Armijo
+      \emph{recua} o passo até haver descida suficiente.
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}{Execução 4 — dimensão e vale estreito}
+  \begin{beamercolorbox}[rounded=true,sep=4pt]{comando}
+    \small\ttfamily python3 main.py --N 100 --metodo newton \par
+    \small\ttfamily python3 main.py --beta 0.99 --N 50 --metodo armijo
+  \end{beamercolorbox}
+  \vspace{3pt}
+  \begin{columns}[T]
+    \column{0.54\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=5pt]{terminal}
+        \footnotesize\ttfamily
+        newton \hfill iters=4 \ (N=100)\par
+        k=0: ||x||=1.00e+01\par
+        k=1: ||x||=3.34e+00\par
+        k=2: ||x||=2.26e-01\par
+        k=3: ||x||=1.08e-04\par
+        k=4: ||x||=2.67e-13\par
+        \smallskip
+        kappa=167.4 \ (beta=0.99)\par
+        armijo \hfill iters=1247
+      \end{beamercolorbox}
+    \column{0.44\textwidth}
+      \footnotesize
+      \textbf{Variáveis:}
+      \begin{itemize}\scriptsize
+        \item \texttt{--N 100}: 100 variáveis ($Q$ tridiagonal
+          $100\times100$);
+        \item \texttt{--beta 0.99}: fora da diagonal (enunciado: $0{,}5$)
+          $\Rightarrow$ $\kappa \approx 167$, vale estreito.
+      \end{itemize}
+      \textbf{Leitura:}\ \ Newton despenca em 4 iterações em
+      \emph{qualquer} $N$; no vale estreito o Armijo zigue-zagueia
+      (1.247 iterações) — o condicionamento castiga o gradiente,
+      nunca o Newton.
+  \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------
