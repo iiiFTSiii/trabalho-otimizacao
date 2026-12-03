@@ -53,6 +53,15 @@ def parse_args():
     return a
 
 
+def _fmt_vetor(v, m=3):
+    """Vetor legível: (1, 1, ..., 1) quando N é grande."""
+    v = np.round(v, 4)
+    if v.size <= 2 * m + 1:
+        return np.array2string(v, separator=", ")
+    return (f"{np.array2string(v[:m], separator=', ')[:-1]}, ..., "
+            f"{np.array2string(v[-m:], separator=', ')[1:]}")
+
+
 def _resumo(nome, x, hist, t):
     marca = "" if np.isfinite(hist["f"][-1]) else "   <-- DIVERGIU"
     print(f"{nome:<26s} iters={hist['iters']:>5d}  "
@@ -82,7 +91,7 @@ def main():
     a = parse_args()
     Q = tridiagonal_Q(a.N, a.beta)       # N=2, beta=0.5 -> [[2, .5], [.5, 2]]
     lam = np.linalg.eigvalsh(Q)
-    print(f"N={a.N}  Q=tridiag(2, {a.beta:g})  x0={np.round(a.x0v, 4)}  "
+    print(f"N={a.N}  Q=tridiag(2, {a.beta:g})  x0={_fmt_vetor(a.x0v)}  "
           f"tol={a.tol:g}  α={a.alpha:g}")
     print(f"λ(Q) ∈ [{lam[0]:.4f}, {lam[-1]:.4f}]  κ={lam[-1] / lam[0]:.3f}\n")
 
@@ -97,9 +106,14 @@ def main():
         else:
             x, hist = gradiente(Q, a.x0v, a.metodo, a.alpha, a.tol, a.max_iter)
         _resumo(a.metodo, x, hist, time.perf_counter() - t0)
-        print("\nprimeiras iterações (k, x_k, f(x_k)):")
-        for k, (xk, fk) in enumerate(zip(hist["x"][:6], hist["f"][:6])):
-            print(f"  k={k}: x={np.round(xk, 6)}  f={fk:.6e}")
+        if a.N <= 6:
+            print("\nprimeiras iterações (k, x_k, f(x_k)):")
+            for k, (xk, fk) in enumerate(zip(hist["x"][:6], hist["f"][:6])):
+                print(f"  k={k}: x={np.round(xk, 6)}  f={fk:.6e}")
+        else:
+            print("\nprimeiras iterações (k, ‖x_k‖, f(x_k)):")
+            for k, (xk, fk) in enumerate(zip(hist["x"][:6], hist["f"][:6])):
+                print(f"  k={k}: ‖x‖={np.linalg.norm(xk):.6e}  f={fk:.6e}")
 
     if (a.metodo == "todos" and a.N == 2
             and np.allclose(a.x0v, (1.0, 0.0))):
