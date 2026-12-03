@@ -2,3 +2,12 @@ __pycache__/
 *.pyc
 results/
 .venv/
+
+# LaTeX (auxiliares da apresentação)
+*.aux
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.log
