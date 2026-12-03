@@ -83,3 +83,14 @@ python3 main.py --N 100 --metodo newton         # 4 iterações, qualquer N
 python3 main.py --beta 0.99 --N 50 --metodo armijo   # vale estreito (κ≈167)
 python3 main.py --experimentos                  # gráficos + tabelas (eixo C)
 ```
+
+**Matriz Q personalizada** (hipótese do enunciado: simétrica definida positiva —
+é ela que garante x\*=0 único mínimo global; o programa valida e explica):
+
+```bash
+python3 main.py --Q "2,0.5;0.5,2"              # reproduz o caso do enunciado
+python3 main.py --Q "4,1;1,3" --metodo newton  # qualquer Q SPD (linhas por ';')
+python3 main.py --Q matriz.csv                  # ...ou de um arquivo CSV
+python3 main.py --Q "4,1;1,-3"                 # rejeita: λmin<0 (x* deixa de ser mínimo)
+python3 main.py --Q "4,1;1,-3" --forcar        # didático: converge para sela/mínimo local ≠ 0
+```

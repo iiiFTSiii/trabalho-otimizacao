@@ -9,8 +9,16 @@ Uso rápido (todos os parâmetros têm defaults do enunciado):
     python3 main.py --N 100 --metodo newton        # 4 iterações, qualquer N
     python3 main.py --beta 0.99 --N 50 --metodo armijo   # vale estreito (κ≈167)
     python3 main.py --experimentos                 # todos os gráficos e tabelas
+
+Matriz Q personalizada (hipótese do enunciado: simétrica definida positiva):
+
+    python3 main.py --Q "2,0.5;0.5,2"               # reproduz o caso do enunciado
+    python3 main.py --Q "4,1;1,3" --metodo newton   # qualquer Q SPD
+    python3 main.py --Q matriz.csv --metodo armijo  # ...ou de um arquivo CSV
+    python3 main.py --Q "4,1;1,-3" --forcar         # quebra a hipótese (didático)
 """
 import argparse
+import os
 import time
 
 import numpy as np
@@ -18,6 +26,52 @@ import numpy as np
 from src.functions import f, grad, tridiagonal_Q
 from src.gradient import gradiente, exact_step
 from src.newton import newton
+
+Q_ENUNCIADO = np.array([[2.0, 0.5], [0.5, 2.0]])
+
+
+def parse_matriz(texto):
+    """Lê Q de uma string 'a,b;c,d' (linhas separadas por ';') ou de um CSV."""
+    if os.path.exists(texto):
+        try:
+            Q = np.loadtxt(texto, delimiter=",")
+        except ValueError:
+            raise SystemExit(f"ERRO: não consegui ler {texto!r} como CSV "
+                             "(vírgula como separador, uma linha por linha da matriz).")
+    else:
+        try:
+            Q = np.array([[float(v) for v in lin.split(",")]
+                          for lin in texto.split(";")])
+        except ValueError:
+            raise SystemExit("ERRO: --Q deve ser 'a,b;c,d' — linhas "
+                             "separadas por ';' e valores por ','.")
+    if Q.ndim != 2 or Q.shape[0] != Q.shape[1]:
+        raise SystemExit(f"ERRO: Q deve ser quadrada (recebi {Q.shape}).")
+    return Q
+
+
+def validar_Q(Q, forcar=False):
+    """Valida a hipótese do enunciado: Q simétrica definida positiva.
+
+    * assimétrica: x^T Q x só depende da parte simétrica -> usa (Q+Q^T)/2;
+    * autovalor <= 0: x* = 0 deixa de ser o mínimo global (o item b falha);
+      por padrão rejeita; com --forcar roda mesmo assim (didático).
+    """
+    if not np.allclose(Q, Q.T):
+        print("AVISO: Q não é simétrica — usando a parte simétrica (Q+Q^T)/2 "
+              "(x^T Q x só enxerga a parte simétrica).")
+        Q = 0.5 * (Q + Q.T)
+    lam = np.linalg.eigvalsh(Q)
+    if lam[0] <= 0:
+        if not forcar:
+            raise SystemExit(
+                f"ERRO: Q não é definida positiva (lambda_min = {lam[0]:.4g}). "
+                "Nesse caso x* = 0 NÃO é o minimizador global — a hipótese do "
+                "enunciado falha. Use --forcar se quiser ver o que acontece.")
+        print("AVISO (--forcar): Q não é definida positiva — o problema deixa "
+              "de ser convexo: os métodos podem parar em SELAS ou mínimos "
+              "locais, sem garantia de mínimo global (o item b falha).")
+    return Q
 
 
 def parse_args():
@@ -27,6 +81,12 @@ def parse_args():
                    help="número de variáveis (default: 2, caso do enunciado)")
     p.add_argument("--beta", type=float, default=0.5,
                    help="valor fora da diagonal de Q (default: 0.5, do enunciado)")
+    p.add_argument("--Q", type=str, default=None,
+                   help="matriz Q personalizada: 'a,b;c,d' ou caminho de CSV "
+                        "(precisa ser simétrica definida positiva)")
+    p.add_argument("--forcar", action="store_true",
+                   help="aceita Q não definida positiva (didático: o mínimo "
+                        "deixa de ser x* = 0)")
     p.add_argument("--x0", type=str, default=None,
                    help="ponto inicial, ex.: 1,0 ou 10,10 "
                         "(default: (1,0) se N=2; vetor de uns se N>2)")
@@ -44,12 +104,10 @@ def parse_args():
     a = p.parse_args()
 
     if a.x0 is None:
-        a.x0v = np.array([1.0, 0.0]) if a.N == 2 else np.ones(a.N)
+        a.x0v = None
     else:
         partes = a.x0.replace(";", ",").replace(" ", "").split(",")
         a.x0v = np.array([float(v) for v in partes])
-        if a.x0v.size != a.N:
-            raise SystemExit(f"ERRO: --x0 deve ter N={a.N} componentes")
     return a
 
 
@@ -89,11 +147,31 @@ def conferencia_manual(Q, x0, tol, max_iter):
 
 def main():
     a = parse_args()
-    Q = tridiagonal_Q(a.N, a.beta)       # N=2, beta=0.5 -> [[2, .5], [.5, 2]]
+
+    # ---------- matriz Q: enunciado (tridiagonal) ou personalizada ----------
+    if a.Q is not None:
+        Q = validar_Q(parse_matriz(a.Q), forcar=a.forcar)
+        if a.N != 2 and a.N != Q.shape[0]:
+            raise SystemExit(f"ERRO: --Q é {Q.shape[0]}×{Q.shape[1]}, mas "
+                             f"--N={a.N}. Com --Q, N vem da matriz.")
+        a.N = Q.shape[0]
+    else:
+        Q = tridiagonal_Q(a.N, a.beta)   # N=2, beta=0.5 -> Q do enunciado
+
+    # ---------- ponto inicial coerente com N ----------
+    if a.x0v is None:
+        a.x0v = np.array([1.0, 0.0]) if a.N == 2 else np.ones(a.N)
+    elif a.x0v.size != a.N:
+        raise SystemExit(f"ERRO: --x0 deve ter N={a.N} componentes")
+
     lam = np.linalg.eigvalsh(Q)
-    print(f"N={a.N}  Q=tridiag(2, {a.beta:g})  x0={_fmt_vetor(a.x0v)}  "
-          f"tol={a.tol:g}  α={a.alpha:g}")
-    print(f"λ(Q) ∈ [{lam[0]:.4f}, {lam[-1]:.4f}]  κ={lam[-1] / lam[0]:.3f}\n")
+    print(f"N={a.N}  Q={'personalizada' if a.Q else f'tridiag(2, {a.beta:g})'}  "
+          f"x0={_fmt_vetor(a.x0v)}  tol={a.tol:g}  α={a.alpha:g}")
+    if lam[0] > 0:
+        print(f"λ(Q) ∈ [{lam[0]:.4f}, {lam[-1]:.4f}]  κ={lam[-1] / lam[0]:.3f}\n")
+    else:
+        print(f"λ(Q) ∈ [{lam[0]:.4f}, {lam[-1]:.4f}]  κ indefinido "
+              f"(λmin ≤ 0 — sem definição positiva)\n")
 
     if a.metodo == "todos":
         from src.experiments import comparar_metodos
@@ -106,16 +184,17 @@ def main():
         else:
             x, hist = gradiente(Q, a.x0v, a.metodo, a.alpha, a.tol, a.max_iter)
         _resumo(a.metodo, x, hist, time.perf_counter() - t0)
-        if a.N <= 6:
-            print("\nprimeiras iterações (k, x_k, f(x_k)):")
-            for k, (xk, fk) in enumerate(zip(hist["x"][:6], hist["f"][:6])):
+        print("\nprimeiras iterações (k, x_k, f(x_k)):" if a.N <= 6 else
+              "\nprimeiras iterações (k, ‖x_k‖, f(x_k)):")
+        for k, (xk, fk) in enumerate(zip(hist["x"][:6], hist["f"][:6])):
+            if a.N <= 6:
                 print(f"  k={k}: x={np.round(xk, 6)}  f={fk:.6e}")
-        else:
-            print("\nprimeiras iterações (k, ‖x_k‖, f(x_k)):")
-            for k, (xk, fk) in enumerate(zip(hist["x"][:6], hist["f"][:6])):
+            else:
                 print(f"  k={k}: ‖x‖={np.linalg.norm(xk):.6e}  f={fk:.6e}")
 
+    # a conferência manual vale apenas para o caso do enunciado
     if (a.metodo == "todos" and a.N == 2
+            and np.allclose(Q, Q_ENUNCIADO)
             and np.allclose(a.x0v, (1.0, 0.0))):
         conferencia_manual(Q, a.x0v, a.tol, a.max_iter)
 
