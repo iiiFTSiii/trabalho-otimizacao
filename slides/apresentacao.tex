@@ -20,6 +20,11 @@
 \definecolor{cArmijo}{HTML}{2CA02C}
 \definecolor{cNewton}{HTML}{D62728}
 
+% Pergunta literal do enunciado, destacada no topo de cada slide
+\newcommand{\enunciado}[2]{%
+  \vspace{2pt}{\footnotesize\itshape\color{mDarkTeal!85!black}%
+  \textbf{Enunciado (#1).} #2\par}}
+
 \title{Métodos do Gradiente e de Newton}
 \subtitle{Problema 8 — Otimização Matemática}
 \author{Felipe de Toledo Souza \,\textperiodcentered\, André Fortes
@@ -34,61 +39,61 @@
 
 % ------------------------------------------------------------
 \begin{frame}{O problema: uma função-teste ideal}
-  Minimizar
+  \enunciado{Problema 8}{Minimize a função não linear abaixo, com $Q$
+  simétrica positiva definida; Newton usa a atualização
+  $x_{k+1} = x_k - [Hf(x_k)]^{-1}\nabla f(x_k)$.}
   \begin{equation*}
-    f(x) = \underbrace{\tfrac{1}{2}\, x^{T} Q x}_{\text{\scriptsize parte quadrática}}
+    f(x) = \underbrace{\tfrac{1}{2}\, x^{T} Q x}_{\text{\scriptsize quadrático}}
     \;+\;
-    \underbrace{\tfrac{1}{4} \sum_{i=1}^{N} x_i^4}_{\text{\scriptsize parte quártica}},
-    \qquad Q \ \text{simétrica definida positiva}.
+    \underbrace{\tfrac{1}{4} \sum_{i=1}^{N} x_i^4}_{\text{\scriptsize quártico}}
   \end{equation*}
   \begin{itemize}
-    \item \textbf{Quadrático}: a ``tigela'' elíptica — $Q$ controla a
-      inclinação e o alongamento das curvas de nível;
-    \item \textbf{Quártico}: paredes que crescem rápido — $f$ fica
-      não-linear, porém \emph{convexa} e coerciva ($f \to \infty$ quando
-      $\|x\| \to \infty$).
+    \item \textbf{Quadrático}: ``tigela'' elíptica — $Q$ dita a inclinação
+      e o alongamento;
+    \item \textbf{Quártico}: paredes íngremes — não-linear, porém convexa
+      e coerciva.
   \end{itemize}
   \vfill
   \textbf{Caso inicial} ($N = 2$):
-  \;
-  $Q = \begin{pmatrix} 2 & 0{,}5 \\ 0{,}5 & 2 \end{pmatrix}$,
-  \qquad $x_0 = (1,\ 0)$.
+  \; $Q = \begin{pmatrix} 2 & 0{,}5 \\ 0{,}5 & 2 \end{pmatrix}$,
+  \quad $x_0 = (1,\ 0)$.
 \end{frame}
 
 % ------------------------------------------------------------
 \begin{frame}{(a) Gradiente e Hessiana — termo a termo}
-  No caso inicial:
+  \enunciado{a}{Escreva explicitamente a função $f(x_1, x_2)$ e calcule seu
+  gradiente e sua Hessiana.}
   \begin{equation*}
     f(x_1, x_2) = x_1^2 + \tfrac{1}{2}\, x_1 x_2 + x_2^2
     + \tfrac{1}{4}\left(x_1^4 + x_2^4\right).
   \end{equation*}
-  Derivando — para o quártico, $\tfrac{d}{dx}\tfrac{x^4}{4} = x^3$:
+  \footnotesize Para o quártico, $\tfrac{d}{dx}\tfrac{x^4}{4} = x^3$ — o
+  gradiente soma a rampa ($Qx$) e o empuxo ($x^{\odot 3}$):
+  {\small
   \begin{equation*}
-    \nabla f(x)
-    \;=\; \underbrace{Q x}_{\text{rampa quadrática}}
-    \;+\; \underbrace{x^{\odot 3}}_{\text{empuxo quártico}}
+    \nabla f(x) = Qx + x^{\odot 3}
     \;=\;
     \begin{pmatrix}
       2x_1 + 0{,}5\,x_2 + x_1^3 \\[2pt]
       0{,}5\,x_1 + 2x_2 + x_2^3
     \end{pmatrix}
-  \end{equation*}
-  Segundas derivadas — o quártico altera \emph{apenas a diagonal}
+  \end{equation*}}
+  \footnotesize O quártico altera \emph{apenas a diagonal} da Hessiana
   (cada $x_i^4$ depende só de $x_i$):
+  {\small
   \begin{equation*}
     Hf(x) = Q + \operatorname{diag}(3x_1^2,\ 3x_2^2)
     = \begin{pmatrix}
       2 + 3x_1^2 & 0{,}5 \\[2pt]
       0{,}5 & 2 + 3x_2^2
     \end{pmatrix}
-  \end{equation*}
-  \small
-  \textbf{Leitura}: quanto mais longe de $x^{*} = 0$, maior a curvatura
-  ($3x_i^2$) — isso vai explicar a fragilidade do passo constante.
+  \end{equation*}}
 \end{frame}
 
 % ------------------------------------------------------------
 \begin{frame}{(b) Minimizador global — três observações}
+  \enunciado{b}{Determine analiticamente o minimizador global e justifique
+  sua resposta.}
   \begin{enumerate}
     \item $Q \succ 0$: a parte quadrática é \emph{estritamente} positiva
       para todo $x \neq 0$;
@@ -101,64 +106,77 @@
     ($f$ é soma de partes estritamente convexas, portanto estritamente
     convexa).
   \end{block}
-  \small
+  \footnotesize
   \textbf{Consequência prática}: conhecer $x^{*}$ de antemão permite medir
   o erro $\|x_k - x^{*}\|$ a cada iteração — é a métrica dos gráficos.
 \end{frame}
 
 % ------------------------------------------------------------
 \begin{frame}{(c) Primeira iteração, à mão ($\alpha = 0{,}1$)}
-  Em $x_0 = (1,\ 0)$ — o quártico só entra na 1ª coordenada, pois
-  $1^3 = 1$ e $0^3 = 0$:
+  \enunciado{c}{Calcule manualmente a primeira iteração do método de Newton
+  e do método do gradiente com passo constante $\alpha = 0{,}1$.}
+  \footnotesize Em $x_0 = (1,\ 0)$ — o quártico só entra na 1ª coordenada
+  ($1^3 = 1$, $0^3 = 0$):
+  {\small
   \begin{equation*}
     \nabla f(x_0) = \begin{pmatrix} 3 \\ 0{,}5 \end{pmatrix},
     \qquad
     Hf(x_0) = \begin{pmatrix} 5 & 0{,}5 \\ 0{,}5 & 2 \end{pmatrix}.
-  \end{equation*}
+  \end{equation*}}
   \begin{columns}[T]
     \column{0.46\textwidth}
       \textcolor{cArmijo}{\textbf{Gradiente}} — um passo curto colina abaixo:
+      {\small
       \begin{equation*}
         x_1 = x_0 - 0{,}1\,(3;\ 0{,}5) = (0{,}7;\ -0{,}05)
-      \end{equation*}
+      \end{equation*}}
       \small distância ao mínimo: $1{,}00 \to 0{,}70$ \; ($-30\%$)
     \column{0.54\textwidth}
       \textcolor{cNewton}{\textbf{Newton}} — resolver
       $Hf(x_0)\,d = \nabla f(x_0)$:
+      {\small
       \begin{equation*}
         d \approx \begin{pmatrix} 0{,}5897 \\ 0{,}1026 \end{pmatrix}
         \ \Rightarrow\
         x_1 \approx (0{,}4103;\ -0{,}1026)
-      \end{equation*}
+      \end{equation*}}
       \small distância ao mínimo: $1{,}00 \to 0{,}42$ \; ($-58\%$)
   \end{columns}
   \vfill
-  \small
-  Em \emph{uma} iteração o Newton percorre mais da metade do caminho —
-  e o \texttt{main.py} confere estes valores automaticamente ao rodar.
+  \footnotesize
+  O Newton percorre mais da metade em uma iteração
+  (o \texttt{main.py} confere estes valores).
 \end{frame}
 
 % ------------------------------------------------------------
-\begin{frame}{(d) O programa — decisões de projeto}
-  \textbf{Gradiente}: $x_{k+1} = x_k - \alpha_k\, g_k$ — como escolher
-  $\alpha_k$?
-  \begin{itemize}\small
-    \item \textcolor{cConst}{constante}: simples, mas limitado pela
-      curvatura;
-    \item \textcolor{cExato}{exato}: o melhor passo na direção — aqui é
-      barato, pois o quártico gera um polinômio \emph{cúbico}, resolvido em
-      forma fechada;
-    \item \textcolor{cArmijo}{Armijo}: recuo pragmático — ``aceite o passo
-      se descer o suficiente'' ($c = 10^{-4}$, $\rho = 0{,}5$).
-  \end{itemize}
-  \textbf{Newton}: $Hf(x_k)\, d_k = \nabla f(x_k)$, \; $x_{k+1} = x_k - d_k$
-  \begin{itemize}\small
-    \item \emph{Por que sistema linear e não inversa?} Só precisamos do
-      vetor $d = Hf^{-1}\nabla f$: fatorar e resolver custa
-      $\sim N^3/3$ operações e é numericamente \textbf{mais estável} do que
-      construir $Hf^{-1}$ inteira;
-    \item $Hf \succ 0$ sempre — o sistema tem solução única em todo ponto.
-  \end{itemize}
+\begin{frame}{(d) O programa}
+  \enunciado{d}{Desenvolva um programa que implemente os dois métodos.
+  Para Newton, obtenha o deslocamento resolvendo um sistema linear, sem
+  calcular explicitamente a inversa da Hessiana.}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+      \textcolor{cArmijo}{\textbf{Gradiente}}:
+      $x_{k+1} = x_k - \alpha_k\, g_k$
+      \begin{itemize}\footnotesize
+        \item \textcolor{cConst}{constante}: simples, mas limitado pela
+          curvatura;
+        \item \textcolor{cExato}{exato}: o melhor passo na direção — o
+          quártico gera um polinômio \emph{cúbico}, resolvido em forma
+          fechada;
+        \item \textcolor{cArmijo}{Armijo}: ``aceite o passo se descer o
+          suficiente'' ($c = 10^{-4}$, $\rho = 0{,}5$).
+      \end{itemize}
+    \column{0.50\textwidth}
+      \textcolor{cNewton}{\textbf{Newton}}:
+      $Hf(x_k)\, d_k = \nabla f(x_k)$, \; $x_{k+1} = x_k - d_k$
+      \begin{itemize}\footnotesize
+        \item \emph{sistema, não inversa}: só queremos o vetor
+          $d = Hf^{-1}\nabla f$; fatorar e resolver ($\sim N^3/3$
+          operações) é mais estável e mais barato que construir
+          $Hf^{-1}$ inteira;
+        \item $Hf \succ 0$ sempre — solução única em todo ponto.
+      \end{itemize}
+  \end{columns}
   \vfill
   \footnotesize \textbf{Parada combinada}: $\|\nabla f\|$ pequeno (ponto
   estacionário) $+$ variações relativas de $x$ e $f$ (estagnação) $+$
@@ -187,7 +205,39 @@
 \end{frame}
 
 % ------------------------------------------------------------
+\begin{frame}{Resultados dos testes — cada número tem uma causa}
+  {\footnotesize
+  \begin{tabular}{@{}p{4.3cm} p{2.6cm} p{6.6cm}@{}}
+    \toprule
+    \textbf{Teste executado} & \textbf{Resultado} & \textbf{Por quê} \\
+    \midrule
+    caso do enunciado ($N=2$) & 99 / 13 / 15 / \textbf{4} it. &
+      const/exato/Armijo/Newton: descida linear contra quadrática \\
+    \texttt{const} com $\alpha = 1{,}2$ & \textcolor{cNewton}{\textbf{diverge}} &
+      $\alpha$ supera o limite de estabilidade $2/\lambda_{\max} = 0{,}8$ \\
+    $x_0 = (10,10)$, \texttt{const} & \textcolor{cNewton}{\textbf{diverge}} &
+      paredes quárticas: $\lambda_{\max}(Hf) \approx 302$; seguro seria
+      $\alpha < 0{,}007$ \\
+    $x_0 = (10,10)$, Armijo & 15 it. &
+      recua o passo até garantir descida suficiente \\
+    $N = 100$, Newton & \textbf{4} it. ($\sim$2 ms) &
+      iterações não dependem de $N$; só o custo do solve \\
+    $\beta = 0{,}99$ ($\kappa \approx 167$) & 1.247 it. &
+      vale estreito: zigue-zague do gradiente \\
+    \bottomrule
+  \end{tabular}}
+  \vfill
+  \footnotesize
+  Empiricamente, cada resultado confirma a teoria: a \textbf{estabilidade}
+  do passo e a \textbf{taxa} de convergência vêm da curvatura
+  ($\lambda_{\max}$ da Hessiana local); o \textbf{custo} vem do tamanho do
+  sistema linear resolvido a cada iteração.
+\end{frame}
+
+% ------------------------------------------------------------
 \begin{frame}{(e) Generalização para $N$ variáveis}
+  \enunciado{e}{Generalize o problema para $N$ variáveis, utilizando a
+  matriz tridiagonal abaixo.}
   \begin{columns}[T]
     \column{0.52\textwidth}
       \begin{equation*}
@@ -218,13 +268,16 @@
 
 % ------------------------------------------------------------
 \begin{frame}{(g) Erro $\|x_k - x^{*}\|$ — como ler o gráfico}
+  \enunciado{g}{Produza gráficos da evolução do erro $\|x_k - x^{*}\|$ e
+  investigue a convergência local de Newton em comparação com o método do
+  gradiente.}
   \begin{columns}[T]
     \column{0.58\textwidth}
       \includegraphics[width=\linewidth]{figs/fig-erro.png}
     \column{0.40\textwidth}
       \small
-      Em escala \textbf{log}, uma reta significa fator de redução constante
-      a cada iteração — \emph{convergência linear}.
+      Em escala \textbf{log}, reta = fator de redução constante
+      (\emph{linear}).
       \begin{center}
       \begin{tabular}{lr}
         \toprule
@@ -244,6 +297,9 @@
 
 % ------------------------------------------------------------
 \begin{frame}{(f) Variando $N$ e o ponto inicial}
+  \enunciado{f}{Investigue problemas com diferentes números de variáveis e
+  pontos iniciais. Compare o número de iterações, o tempo computacional e a
+  precisão das soluções.}
   \begin{columns}[T]
     \column{0.55\textwidth}
       \includegraphics[width=\linewidth]{figs/fig-N.png}
@@ -259,18 +315,21 @@
         \bottomrule
       \end{tabular}
       \end{center}
+      \footnotesize
       \textbf{Por que o passo constante falha longe do mínimo?}
       A curvatura local sobe junto com $3x_i^2$: em $(10,10)$,
       $\lambda_{\max}(Hf) \approx 302$, então o passo seguro cai para
-      $\alpha < 0{,}007$ (era $0{,}39$ partindo de $(1,0)$). O mesmo
-      $\alpha = 0{,}1$ vira \emph{grande demais} para as paredes
-      quárticas — Armijo e Newton não sofrem desse mal.
+      $\alpha < 0{,}007$ — o $\alpha = 0{,}1$ vira grande demais;
+      Armijo e Newton não sofrem disso.
   \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------
 \begin{frame}{(h) Vantagens e limitações}
-  \begin{center}
+  \enunciado{h}{Discuta as vantagens e limitações dos dois métodos,
+  especialmente a velocidade de convergência e o custo computacional por
+  iteração.}
+  {\small
   \begin{tabular}{l l l}
     \toprule
      & \textcolor{cArmijo}{\textbf{Gradiente}} & \textcolor{cNewton}{\textbf{Newton}} \\
@@ -280,19 +339,17 @@
     Sensibilidade & a $\alpha$, $\kappa(Q)$, $x_0$ & robusto \\
     Requisitos & apenas $\nabla f$ & $Hf$ + solver linear \\
     \bottomrule
-  \end{tabular}
-  \end{center}
+  \end{tabular}}
   \vfill
   \begin{itemize}\footnotesize
     \item \textcolor{cArmijo}{\textbf{Gradiente}}: barato, mas segue a
-      inclinação \emph{local} — em vales estreitos ela não aponta para o
-      mínimo, gerando zigue-zague e taxas que pioram com o condicionamento;
+      inclinação \emph{local} — em vales estreitos zigue-zague que piora
+      com o condicionamento;
     \item \textcolor{cNewton}{\textbf{Newton}}: perto de $x^{*}$ a função
-      parece quadrática (Taylor de 2ª ordem) e o modelo quadrático é
-      minimizado em um passo — o erro cai ao quadrado; o preço é fatorar a
-      Hessiana a cada iteração;
-    \item \textbf{Compromisso}: com $N$ moderado e precisão alta como meta,
-      o custo do Newton se paga em pouquíssimas iterações.
+      parece quadrática e o modelo é minimizado em um passo — erro ao
+      quadrado; preço: fatorar a Hessiana por iteração;
+    \item \textbf{Compromisso}: com $N$ moderado e precisão alta, o custo do
+      Newton se paga em pouquíssimas iterações.
   \end{itemize}
 \end{frame}
 
